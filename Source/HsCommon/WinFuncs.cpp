@@ -2,65 +2,84 @@
 #include "WinFuncs.h"
 ///////////////////////////////////////////////////////////
 
+// 注意：原版 GetWinVerType 括号错位（整个判断块嵌在 fallback 分支内且
+// 函数体未闭合），且 GetVersionEx 在 Win8.1+ 会因 manifest 限制返回
+// 失真版本号（6.2/6.3）。现改用 ntdll!RtlGetVersion 获取真实版本。
+// 该函数自 Win2000 起始终存在，系统自带 ntdll 无需额外链接。
+static BOOL DoGetRealVersion(OSVERSIONINFOEXW *pOsvi)
+{
+	HMODULE hNtDll=GetModuleHandle(TEXT("ntdll.dll"));
+	if( !hNtDll )
+	{
+		return FALSE;
+	}
+
+	typedef LONG (WINAPI *FN_RtlGetVersion)(OSVERSIONINFOEXW *);
+	FN_RtlGetVersion pfnRtlGetVersion=
+		(FN_RtlGetVersion)GetProcAddress(hNtDll, "RtlGetVersion");
+	if( !pfnRtlGetVersion )
+	{
+		return FALSE;
+	}
+
+	ZeroMemory(pOsvi, sizeof(OSVERSIONINFOEXW));
+	pOsvi->dwOSVersionInfoSize=sizeof(OSVERSIONINFOEXW);
+
+	return (ERROR_SUCCESS==pfnRtlGetVersion(pOsvi));
+}
+
 short GetWinVerType(void)
 {
-	
-	OSVERSIONINFOEX osvi={0};
-	BOOL bOsVersionInfoEx;
+	OSVERSIONINFOEXW osvi={0};
 
-	osvi.dwOSVersionInfoSize = sizeof(OSVERSIONINFOEX);
-
-	if( !(bOsVersionInfoEx = GetVersionEx ((LPOSVERSIONINFO) &osvi)) )
+	if( !DoGetRealVersion(&osvi) )
 	{
-		
-		osvi.dwOSVersionInfoSize = sizeof (OSVERSIONINFO);
-		if (! GetVersionEx ( (OSVERSIONINFO *) &osvi) ) 
-			return WINVER_NOTSUPPORT;
+		return WINVER_NOTSUPPORT;
+	}
 
-	if (osvi.dwPlatformId == VER_PLATFORM_WIN32_NT)
+	if( osvi.dwPlatformId != VER_PLATFORM_WIN32_NT )
 	{
-		if(osvi.dwMajorVersion >6)
+		if( osvi.dwPlatformId==VER_PLATFORM_WIN32_WINDOWS
+			&& osvi.dwMajorVersion==4 )
 		{
-			return WINVER_WIN7_OR_LATER;
+			return WINVER_WIN9X;
 		}
+		return WINVER_NOTSUPPORT;
+	}
 
-		if(osvi.dwMajorVersion >5)
-		{
-			return WINVER_VISTA;
-		}
-		
-		if(osvi.dwMajorVersion == 5 && osvi.dwMinorVersion >0 )
-		{
-			if(osvi.wServicePackMajor < 2)
-			{
-				return WINVER_WINXP;
-			}
-			else
-			{
-				return WINVER_WINXPNEWER;
-			}
-		}
+	if(osvi.dwMajorVersion >6)
+	{
+		return WINVER_WIN7_OR_LATER;
+	}
 
-        if ( osvi.dwMajorVersion == 5 && osvi.dwMinorVersion == 0 )
-        {
-			 return WINVER_WIN2K;
-		}
+	if(osvi.dwMajorVersion >5)
+	{
+		return WINVER_VISTA;
+	}
 
-		if ( osvi.dwMajorVersion <= 4 )
+	if(osvi.dwMajorVersion == 5 && osvi.dwMinorVersion >0 )
+	{
+		if(osvi.wServicePackMajor < 2)
 		{
-            return WINVER_WINNT_OLD;
+			return WINVER_WINXP;
+		}
+		else
+		{
+			return WINVER_WINXPNEWER;
 		}
 	}
-	else if( osvi.dwPlatformId == VER_PLATFORM_WIN32_WINDOWS )
+
+	if ( osvi.dwMajorVersion == 5 && osvi.dwMinorVersion == 0 )
 	{
-         if (osvi.dwMajorVersion == 4)
-		 {
-			return WINVER_WIN9X;
-		 }
+		return WINVER_WIN2K;
+	}
+
+	if ( osvi.dwMajorVersion <= 4 )
+	{
+		return WINVER_WINNT_OLD;
 	}
 
 	return WINVER_NOTSUPPORT;
-	
 }
 ///////////////////////////////////////////////////////////////////
 void DoExitWindows(UINT uFlag)
