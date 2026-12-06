@@ -250,3 +250,7 @@ paket-files/
 # JetBrains Rider
 .idea/
 *.sln.iml
+
+# 本项目：HTML 报告备份等
+*.bak_*
+*.tmp

@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{6B1E5A21-8C4D-4F3A-9E52-1D7C4A8B0002}</ProjectGuid>
+    <RootNamespace>WndSpy</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration">
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration">
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+
+  <PropertyGroup>
+    <OutDir>$(ProjectDir)..\bin\$(Configuration)\$(Platform)\</OutDir>
+    <IntDir>$(ProjectDir)..\build\$(Configuration)\$(Platform)\</IntDir>
+    <TargetName>WndSpy</TargetName>
+  </PropertyGroup>
+
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <!--
+        HtmlHelper.cpp 使用 ATL 的 CComPtr / CComBSTR / CComQIPtr，
+        需要安装 "C++ ATL for latest v143 build tools" 组件。
+        ATLMFC 的 include 路径由 MSBuild 在该组件存在时自动提供，
+        因此这里不硬编码绝对路径，避免换机器或换版本后失效。
+        若编译报找不到 atlbase.h，请安装该组件：
+          winget install Microsoft.VisualStudio.2022.BuildTools --override "--quiet --wait --norestart --add Microsoft.VisualStudio.Component.VC.ATLMFC"
+      -->
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..;$(ProjectDir)..\HsCommon;$(ProjectDir)..\Contrib;$(ProjectDir)..\WndSpyGui;$(ProjectDir)..\WndSpyGui\SpyMainDlgTabs;$(ProjectDir)..\WndSpyLib;$(ProjectDir)..\..\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;_WINDOWS;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_WARNINGS;UNICODE;_UNICODE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <DisableSpecificWarnings>4996;4267;4244;4018;4311;4312;4800;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>kernel32.lib;user32.lib;gdi32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;comdlg32.lib;winspool.lib;comctl32.lib;shlwapi.lib;winmm.lib;uxtheme.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\Res;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <!-- RC 以 GBK(936) 存放中文字符串，需按此代码页解析 -->
+      <CodePage>936</CodePage>
+    </ResourceCompile>
+  </ItemDefinitionGroup>
+
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>
+
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+
+  <ItemGroup>
+    <ClCompile Include="Contrib.cpp" />
+    <ClCompile Include="GlobalVar.cpp" />
+    <ClCompile Include="HsCommon.cpp" />
+    <ClCompile Include="SpyFunc.cpp" />
+    <ClCompile Include="WndSpy.cpp" />
+    <ClCompile Include="..\TempWork.cpp" />
+    <ClCompile Include="WndSpyGui\DlgAbout.cpp" />
+    <ClCompile Include="WndSpyGui\DlgAppSettings.cpp" />
+    <ClCompile Include="WndSpyGui\DlgColorSpy.cpp" />
+    <ClCompile Include="WndSpyGui\DlgEffectOption.cpp" />
+    <ClCompile Include="WndSpyGui\DlgIconExtractor.cpp" />
+    <ClCompile Include="WndSpyGui\DlgPswSniffer.cpp" />
+    <ClCompile Include="WndSpyGui\DlgSaveIconOption.cpp" />
+    <ClCompile Include="WndSpyGui\DlgSndMsg.cpp" />
+    <ClCompile Include="WndSpyGui\DlgWndEnumer.cpp" />
+    <ClCompile Include="WndSpyGui\DlgWndModifier.cpp" />
+    <ClCompile Include="WndSpyGui\SndMsgFunc.cpp" />
+    <ClCompile Include="WndSpyGui\SpyMainDlg.cpp" />
+    <ClCompile Include="WndSpyGui\SpyMainDlgTabs.cpp" />
+    <ClCompile Include="WndSpyGui\SpyMainToolTips.cpp" />
+    <ClCompile Include="WndSpyGui\SpyMsgWnd.cpp" />
+    <ClCompile Include="WndSpyGui\SpyToolContainer.cpp" />
+    <ClCompile Include="WndSpyGui\WndSpyGui.cpp" />
+    <ClCompile Include="WndSpyGui\SpyMainDlgTabs\DlgTabClass.cpp" />
+    <ClCompile Include="WndSpyGui\SpyMainDlgTabs\DlgTabFinder.cpp" />
+    <ClCompile Include="WndSpyGui\SpyMainDlgTabs\DlgTabGeneral.cpp" />
+    <ClCompile Include="WndSpyGui\SpyMainDlgTabs\DlgTabMani.cpp" />
+    <ClCompile Include="WndSpyGui\SpyMainDlgTabs\DlgTabProcess.cpp" />
+    <ClCompile Include="WndSpyGui\SpyMainDlgTabs\DlgTabStyles.cpp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ClInclude Include="AppOpt.h" />
+    <ClInclude Include="Contrib.h" />
+    <ClInclude Include="GlobalVar.h" />
+    <ClInclude Include="HsCommon.h" />
+    <ClInclude Include="Resource.h" />
+    <ClInclude Include="SpyFunc.h" />
+    <ClInclude Include="StrTableDef.h" />
+    <ClInclude Include="WndSpy.h" />
+    <ClInclude Include="..\TempWork.h" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ResourceCompile Include="WndSpy.RC" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Manifest Include="WndSpy.Manifest" />
+  </ItemGroup>
+
+  <!--
+    WndSpy.RC 通过 RCDATA 把 WndSpyLib\Release\WndSpy.dll 嵌入 exe，
+    因此 exe 的资源编译必须在 DLL 产出之后。解决方案级依赖已声明，
+    此处再用显式目标保证单项目构建时同样成立。
+  -->
+  <Target Name="EnsureSpyDllExists" BeforeTargets="ResourceCompile">
+    <Error Condition="!Exists('$(ProjectDir)WndSpyLib\Release\WndSpy.dll')"
+           Text="未找到 Source\WndSpyLib\Release\WndSpy.dll。WndSpy.RC 需将其作为 RCDATA 嵌入，请先构建 WndSpyLib 项目（推荐直接构建整个解决方案）。" />
+  </Target>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
