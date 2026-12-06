@@ -1,4 +1,4 @@
-#if _MSC_VER >= 1000
+﻿#if _MSC_VER >= 1000
 #pragma once
 #endif
 #ifndef HS_HEADER_WNDSPYDLL_TYPE_H

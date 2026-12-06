@@ -333,3 +333,9 @@
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif
+
+
+// afxres.h removed: IDC_STATIC was originally provided by MFC headers, now supplemented here
+#ifndef IDC_STATIC
+#define IDC_STATIC  (-1)
+#endif

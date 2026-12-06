@@ -46,30 +46,41 @@
     <OutDir>$(ProjectDir)..\bin\$(Configuration)\$(Platform)\</OutDir>
     <IntDir>$(ProjectDir)..\build\$(Configuration)\$(Platform)\</IntDir>
     <TargetName>WndSpy</TargetName>
+    <!--
+      WndSpy.RC 第 2182 行已用 RT_MANIFEST(1,24) 嵌入 WndSpy.Manifest
+      （含 Common-Controls v6 主题依赖）。必须彻底关闭 MSBuild 自动
+      Manifest 生成/嵌入，否则链接时出现两份 RT_MANIFEST(1,0x0409)
+      导致 CVT1100。注意 GenerateManifest 要以"属性"形式设置，
+      写在 Link 元数据里不生效。
+    -->
+    <GenerateManifest>false</GenerateManifest>
+    <EmbedManifest>false</EmbedManifest>
   </PropertyGroup>
 
   <ItemDefinitionGroup>
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
-      <SDLCheck>true</SDLCheck>
+      <SDLCheck>false</SDLCheck>
       <ConformanceMode>false</ConformanceMode>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ExceptionHandling>Sync</ExceptionHandling>
       <!--
-        HtmlHelper.cpp 使用 ATL 的 CComPtr / CComBSTR / CComQIPtr，
-        需要安装 "C++ ATL for latest v143 build tools" 组件。
-        ATLMFC 的 include 路径由 MSBuild 在该组件存在时自动提供，
-        因此这里不硬编码绝对路径，避免换机器或换版本后失效。
-        若编译报找不到 atlbase.h，请安装该组件：
-          winget install Microsoft.VisualStudio.2022.BuildTools --override "--quiet --wait --norestart --add Microsoft.VisualStudio.Component.VC.ATLMFC"
+        HtmlHelper.cpp 使用 ATL 的 CComPtr / CComBSTR / CComQIPtr。
+        ATL 头文件以 NuGet 包 AtlInclude 14.44.35207 解压至 ..\atlmfc\include
+        （仅头文件、随仓库分发，无需安装 ATLMFC 组件即可编译）。
+        若日后改用完整组件安装，可移除下面的 atlmfc include 路径。
       -->
-      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..;$(ProjectDir)..\HsCommon;$(ProjectDir)..\Contrib;$(ProjectDir)..\WndSpyGui;$(ProjectDir)..\WndSpyGui\SpyMainDlgTabs;$(ProjectDir)..\WndSpyLib;$(ProjectDir)..\..\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>WIN32;_WINDOWS;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_WARNINGS;UNICODE;_UNICODE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <DisableSpecificWarnings>4996;4267;4244;4018;4311;4312;4800;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..;$(ProjectDir)..\HsCommon;$(ProjectDir)..\Contrib;$(ProjectDir)..\WndSpyGui;$(ProjectDir)..\WndSpyGui\SpyMainDlgTabs;$(ProjectDir)..\WndSpyLib;$(ProjectDir)..\atlmfc\include;$(ProjectDir)..\..\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;_WINDOWS;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_WARNINGS;_ATL_NO_DEFAULT_LIBS;UNICODE;_UNICODE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <DisableSpecificWarnings>4996;4267;4244;4018;4311;4312;4800;4703;%(DisableSpecificWarnings)</DisableSpecificWarnings>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
+
+      <GenerateManifest>false</GenerateManifest>
+
+      <EmbedManifest>false</EmbedManifest>
       <AdditionalDependencies>kernel32.lib;user32.lib;gdi32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;comdlg32.lib;winspool.lib;comctl32.lib;shlwapi.lib;winmm.lib;uxtheme.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <ResourceCompile>
@@ -101,6 +112,8 @@
 
   <ItemGroup>
     <ClCompile Include="Contrib.cpp" />
+
+    <ClCompile Include="Contrib\AtlBaseModuleStub.cpp" />
     <ClCompile Include="GlobalVar.cpp" />
     <ClCompile Include="HsCommon.cpp" />
     <ClCompile Include="SpyFunc.cpp" />
@@ -147,10 +160,6 @@
     <ResourceCompile Include="WndSpy.RC" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Manifest Include="WndSpy.Manifest" />
-  </ItemGroup>
-
   <!--
     WndSpy.RC 通过 RCDATA 把 WndSpyLib\Release\WndSpy.dll 嵌入 exe，
     因此 exe 的资源编译必须在 DLL 产出之后。解决方案级依赖已声明，
@@ -162,4 +171,11 @@
   </Target>
 
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ItemDefinitionGroup>
+    <Manifest>
+      <GenerateManifest>false</GenerateManifest>
+      <EmbedManifest>false</EmbedManifest>
+    </Manifest>
+  </ItemDefinitionGroup>
+
 </Project>

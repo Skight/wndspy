@@ -1,40 +1,40 @@
 @echo off
 REM ============================================================
-REM  WndSpy æäº¤æ¨é€å·¥å…·
-REM  ç”¨æ³•ï¼šsync.bat "æäº¤è¯´æ˜"
-REM  æµç¨‹ï¼šæš‚å­˜å…¨éƒ¨æ”¹åŠ¨ -> æäº¤ -> æ¨é€åˆ° GitHub(Skight/wndspy)
+REM  WndSpy Ìá½»ÍÆËÍ¹¤¾ß
+REM  ÓÃ·¨£ºsync.bat "Ìá½»ËµÃ÷"
+REM  Á÷³Ì£ºÔİ´æÈ«²¿¸Ä¶¯ -> Ìá½» -> ÍÆËÍµ½ GitHub(Skight/wndspy)
 REM ============================================================
 setlocal
 
 if "%~1"=="" (
-    echo [ERROR] è¯·æä¾›æäº¤è¯´æ˜ã€‚
-    echo ç”¨æ³•: sync.bat "æäº¤è¯´æ˜"
+    echo [ERROR] ÇëÌá¹©Ìá½»ËµÃ÷¡£
+    echo ÓÃ·¨: sync.bat "Ìá½»ËµÃ÷"
     exit /b 1
 )
 
 cd /d "%~dp0"
 
-echo [1/3] æš‚å­˜æ”¹åŠ¨...
+echo [1/3] Ôİ´æ¸Ä¶¯...
 git add -A
 if errorlevel 1 exit /b 1
 
-echo [2/3] æäº¤...
+echo [2/3] Ìá½»...
 git commit -m "%~1"
 if errorlevel 1 (
-    echo [æç¤º] æ²¡æœ‰å¯æäº¤çš„æ”¹åŠ¨æˆ–æäº¤å¤±è´¥ã€‚
+    echo [ÌáÊ¾] Ã»ÓĞ¿ÉÌá½»µÄ¸Ä¶¯»òÌá½»Ê§°Ü¡£
     exit /b 1
 )
 
-echo [3/3] æ¨é€åˆ° GitHub...
+echo [3/3] ÍÆËÍµ½ GitHub...
 git push origin master
 if errorlevel 1 (
     echo.
-    echo [ERROR] æ¨é€å¤±è´¥ã€‚å¸¸è§åŸå› ï¼š
-    echo   1. å…¬é’¥è¿˜æ²¡è´´åˆ° GitHub: https://github.com/settings/ssh/new
-    echo   2. ç½‘ç»œä¸é€š: æµ‹è¯•å‘½ä»¤ git ls-remote origin
+    echo [ERROR] ÍÆËÍÊ§°Ü¡£³£¼ûÔ­Òò£º
+    echo   1. ¹«Ô¿»¹Ã»Ìùµ½ GitHub: https://github.com/settings/ssh/new
+    echo   2. ÍøÂç²»Í¨: ²âÊÔÃüÁî git ls-remote origin
     exit /b 1
 )
 
 echo.
-echo [OK] å·²åŒæ­¥åˆ° https://github.com/Skight/wndspy
+echo [OK] ÒÑÍ¬²½µ½ https://github.com/Skight/wndspy
 endlocal

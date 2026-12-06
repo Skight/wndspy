@@ -468,6 +468,11 @@ BOOL ChooseColorDialog(HWND hwndOwner,
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////
+#ifndef SEE_MASK_NOZONECHECKS
+// 现代 SDK 中该值需更高 WINVER，原值固定：禁止区域检查
+#define SEE_MASK_NOZONECHECKS  0x00800000
+#endif
+
 BOOL ShowFileProperties(HWND hwnd, LPTSTR szFileName)
 {
 	static SHELLEXECUTEINFO sei;

@@ -300,7 +300,7 @@ typedef struct tag_Spy_WindowInfoEx
 #define LINK_RESETSTATE_ISEX				0xFFFF0011
 #define LINK_CTRLEX_ISEX					0xFFFF0030
 
-#define Make_SymbolTableItem(_x)			{(LONG)_x, TEXT(#_x)TEXT("\0")}
+#define Make_SymbolTableItem(_x)			{(LONG)_x, TEXT(#_x)}
 #define Link_SymbolTable(_wFlag, _x)		{_wFlag, (LPTSTR)_x}
 #define End_SymbolTable()					{ST_END, NULL}
 
