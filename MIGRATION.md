@@ -213,3 +213,17 @@ manifest 限制返回失真版本号（6.2/6.3）。
 
 已在 vcxproj 中预置关闭 `4996;4267;4244;4018;4311;4312;4800` 等
 会淹没真实错误的警告。
+
+## 九、最终构建记录（2026-12-06，Release|Win32 已通过）
+
+- 产物：`bin/Release/Win32/WndSpy.exe`（279KB）+ `Source/WndSpyLib/Release/WndSpy.dll`（17.5KB）
+- ATL：无需安装 ATLMFC 组件。NuGet 包 AtlInclude 14.44.35207 的头文件已 vendor 到
+  `atlmfc/include/`（仅头文件），`AtlBaseModuleStub.cpp` 提供 CAtlBaseModule 定义替代
+  atls.lib。若日后安装了完整 ATLMFC 组件，可删除 vendor 目录并移除对应 include 路径。
+- Manifest：`WndSpy.RC` 已通过 RT_MANIFEST(1,24) 嵌入 WndSpy.Manifest（含 Common-Controls v6），
+  因此 vcxproj 必须以**属性**形式设置 GenerateManifest=false / EmbedManifest=false 关闭
+  MSBuild 自动 Manifest，否则链接报 CVT1100 资源重复（写在 Link 元数据里无效）。
+- 首轮真实编译错误共 4 处，均已修复：UDL 后缀（WndSpy.h）、SEE_MASK_NOZONECHECKS
+  （FileOpEx.cpp）、IDC_STATIC（Resource.h）、CAtlBaseModule（AtlBaseModuleStub.cpp）。
+- 运行提示：本机 Smart App Control 开启时，无签名的新编译 exe 会被系统拦截
+  （与路径无关），需在 Windows 安全中心关闭 SAC 后才能运行；关闭后不可重新开启。
