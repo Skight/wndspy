@@ -2,7 +2,8 @@
 REM ============================================================
 REM  WndSpy 构建脚本（MSVC Build Tools / VS 2022）
 REM
-REM  用法：build.bat [Debug|Release] [Win32|x64]
+REM  用法：build.bat [Debug|Release] [Win32|x64] [sign]
+REM        第 3 个参数 sign 会把 DLL 与 EXE 一起做代码签名（SAC 合规）。
 REM  默认：Release Win32
 REM
 REM  注意构建顺序：WndSpy.dll 必须先于 WndSpy.exe 产出，
@@ -15,6 +16,7 @@ set "CFG=%~1"
 set "PLAT=%~2"
 if "%CFG%"=="" set "CFG=Release"
 if "%PLAT%"=="" set "PLAT=Win32"
+set "SIGN=%~3"
 
 set "ROOT=%~dp0"
 set "SLN=%ROOT%WndSpy.sln"
@@ -22,6 +24,7 @@ set "SLN=%ROOT%WndSpy.sln"
 echo ============================================================
 echo  WndSpy build
 echo  Configuration : %CFG%^|%PLAT%
+if not "%SIGN%"=="" echo  Code signing  : %SIGN%
 echo  Solution      : %SLN%
 echo ============================================================
 echo.
@@ -58,13 +61,55 @@ echo.
 
 REM ---------- 构建 ----------
 REM 解决方案中已声明 WndSpy 依赖 WndSpyLib，MSBuild 会按正确顺序构建。
-"%MSBUILD%" "%SLN%" /nologo /p:Configuration=%CFG% /p:Platform=%PLAT% /m /v:minimal
+REM
+REM 第 3 个参数为 sign 时走两阶段签名流程：
+REM   1) 只编译 WndSpyLib -^> 签名 WndSpy.dll
+REM   2) 重新编译资源并链接 exe（嵌入"已签名"的 DLL）-^> 签名 WndSpy.exe
+REM 顺序不可颠倒：先链接后签名，exe 里嵌的仍是未签名副本，
+REM 运行时释放并 LoadLibrary 时照样被 Smart App Control 拦截。
+if /i "%SIGN%"=="sign" goto :signed_build
+if "%SIGN%"=="1" goto :signed_build
 
-if errorlevel 1 (
-    echo.
-    echo [FAILED] 构建失败，请查看上方错误输出。
-    exit /b 1
-)
+"%MSBUILD%" "%SLN%" /nologo /p:Configuration=%CFG% /p:Platform=%PLAT% /m /v:minimal
+if errorlevel 1 goto :build_failed
+goto :build_done
+
+:signed_build
+echo [INFO] Signed build: dll sign -^> embed -^> exe sign
+echo.
+echo [1/4] building WndSpyLib only ...
+"%MSBUILD%" "%ROOT%Source\WndSpyLib\WndSpyLib.vcxproj" /nologo /p:Configuration=%CFG% /p:Platform=%PLAT% /m /v:minimal
+if errorlevel 1 goto :build_failed
+
+echo [2/4] signing WndSpy.dll ...
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\sign-build.ps1" -Action sign -Target dll -Config %CFG% -Platform %PLAT%
+if errorlevel 1 goto :sign_failed
+
+echo [3/4] relinking exe with the signed dll embedded ...
+del /q "%ROOT%build\%CFG%\%PLAT%\*.res" 2>nul
+copy /b "%ROOT%Source\WndSpy.RC"+,, >nul
+"%MSBUILD%" "%ROOT%Source\WndSpy.vcxproj" /nologo /p:Configuration=%CFG% /p:Platform=%PLAT% /p:BuildProjectReferences=false /m /v:minimal
+if errorlevel 1 goto :build_failed
+
+echo [4/4] signing WndSpy.exe ...
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%tools\sign-build.ps1" -Action sign -Target exe -Config %CFG% -Platform %PLAT%
+if errorlevel 1 goto :sign_failed
+goto :build_done
+
+:build_failed
+echo.
+echo [FAILED] Build failed, see errors above.
+exit /b 1
+
+:sign_failed
+echo.
+echo [FAILED] Signing failed. Provide credentials first, either:
+echo   - sign.config.json at repo root (subjectName / thumbprint / pfxPath)
+echo   - or call tools\sign-build.ps1 with -SubjectName / -Thumbprint / -PfxPath
+echo   See DISTRIBUTION.md.
+exit /b 2
+
+:build_done
 echo.
 echo ============================================================
 echo  [OK] 构建成功

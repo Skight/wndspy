@@ -254,3 +254,8 @@ paket-files/
 # 本项目：HTML 报告备份等
 *.bak_*
 *.tmp
+# 代码签名凭据（绝不入库）
+sign.config.json
+*.pfx
+*.p12
+sign.local.*
