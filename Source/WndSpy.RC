@@ -7,7 +7,10 @@
 //
 // Generated from the TEXTINCLUDE 2 resource.
 //
-#include "afxres.h"
+// 原为 #include "afxres.h"（MFC 头文件），现代 Windows SDK 已不再随附。
+// 本工程不使用 MFC，资源脚本只需要 windows.h 提供的标准控件样式与
+// 对话框常量，故改为直接包含 windows.h。
+#include "windows.h"
 
 /////////////////////////////////////////////////////////////////////////////
 #undef APSTUDIO_READONLY_SYMBOLS
@@ -32,9 +35,9 @@ BEGIN
     "Resource.h\0"
 END
 
-2 TEXTINCLUDE DISCARDABLE 
+2 TEXTINCLUDE DISCARDABLE
 BEGIN
-    "#include ""afxres.h""\r\n"
+    "#include ""windows.h""\r\n"
     "\0"
 END
 

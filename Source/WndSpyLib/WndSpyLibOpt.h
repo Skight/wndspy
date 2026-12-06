@@ -12,39 +12,21 @@
 
 ///////////////////////////////////////////////////////////////////
 
-#define _NO_MSVCRT
+// 原实现在此用 /nodefaultlib 排除 MSVC 运行时并把入口直接指到 DllMain，
+// 以配合 Libctiny 精简 CRT 达到最小体积。
+// Libctiny 未被本工程引用（属历史遗留死代码），现代工具链下保留这些指令
+// 只会造成链接失败，故改为使用标准 CRT。
 
 #if _MSC_VER <=1200
 #pragma comment(linker, "/OPT:NOWIN98")
 #endif
 
-#ifndef _DEBUG
 #pragma comment(lib, "kernel32.lib")
 #pragma comment(lib, "user32.lib")
-#if defined(_NO_MSVCRT)
-#pragma comment (linker, "/nodefaultlib:msvcrt.lib")
-#endif
-#pragma comment (linker, "/nodefaultlib:libc.lib")
-#pragma comment (linker, "/nodefaultlib:libcmt.lib")
-#pragma comment (linker, "/nodefaultlib:libcd.lib")
-#pragma comment (linker, "/nodefaultlib:libcmtd.lib")
-#pragma comment (linker, "/nodefaultlib:msvcrtd.lib")
-#else
-#pragma comment (linker, "/nodefaultlib:libc.lib")
-#pragma comment (linker, "/nodefaultlib:libcd.lib")
-#pragma comment (linker, "/nodefaultlib:msvcrt.lib")
-#endif //_DEBUG
 
-#pragma comment(lib, "msvcrt.lib")
 #ifdef WS_LIB_DLLENTRYPOINT
-#if defined(_NO_MSVCRT)
-#pragma comment(linker, "/entry:DllMain")
+// 使用标准 CRT 时入口为 _DllMainCRTStartup，由 CRT 完成初始化后再调用 DllMain。
 BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved);
-#else
-#pragma comment(lib, "msvcrt.lib")
-#endif //_NO_MSVCRT
-#else
-#pragma comment (linker, "/noentry")
 #endif //WS_LIB_DLLENTRYPOINT
 
 

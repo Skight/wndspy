@@ -312,9 +312,12 @@ BOOL InitSpyRuntimeLib(LPTSTR szDllName)
 		}
 		
 #else //not definded WS_CHECK_TIMESTAMP
-		
-		if( CHECK_WNDSPY_DLL_SIZE == 
-			DoGetFileSize(WS_RT_DLL_NAME) )
+
+		// CHECK_WNDSPY_DLL_SIZE 为 WS_DLL_SIZE_CHECK_DISABLED(0) 时表示跳过体积校验：
+		// 只要同目录 DLL 能成功加载并取到全部导出函数，就直接复用。
+		// 这避免了硬编码体积常量在重新编译后永久失配、每次启动都重写 DLL 的问题。
+		if( CHECK_WNDSPY_DLL_SIZE == WS_DLL_SIZE_CHECK_DISABLED ||
+			CHECK_WNDSPY_DLL_SIZE == DoGetFileSize(WS_RT_DLL_NAME) )
 		{
 			isLoaded=LoadSpyLibFuncs(WS_RT_DLL_NAME);
 		}

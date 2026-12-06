@@ -45,16 +45,16 @@ typedef struct tag_SpyAppData {
 
 //////////////////////////////////////////////////////////////////////////
 
-#ifdef UNICODE
+// 原实现用 DLL 文件字节数判断"同目录下的 WndSpy.dll 是否与当前 exe 匹配"。
+// 该值来自 VC6 时代特定构建产物，一旦用现代工具链重新编译，DLL 体积必然变化，
+// 硬编码常量会永久失配，导致每次启动都重复释放 DLL。
+// 因此改为由构建系统注入的期望大小；未注入时取 0，表示跳过校验。
+#ifndef CHECK_WNDSPY_DLL_SIZE
+#define CHECK_WNDSPY_DLL_SIZE	0
+#endif
 
-#define CHECK_WNDSPY_DLL_SIZE	10752
-
-#else
-
-#define CHECK_WNDSPY_DLL_SIZE	9216
-
-#endif //UNICODE
-
+// 0 表示"不校验大小"，直接加载同目录 DLL。
+#define WS_DLL_SIZE_CHECK_DISABLED	0
 
 //////////////////////////////////////////////////////////////////////////
 
