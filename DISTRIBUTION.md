@@ -12,7 +12,8 @@
 | 换编译方式（编译器版本、优化选项、静态/动态 CRT、Release/Debug）能绕过 SAC 吗？ | **不能。零效果。** SAC 判定对象是「磁盘上这个 PE 文件的签名与云端信誉」，跟你怎么编出来的无关。 |
 | 那唯一正解是什么？ | **用受微软信任的 CA 签发的代码签名证书给所有可执行文件签名，并带 RFC3161 时间戳。** |
 | 自签名证书（自己 makecert/New-SelfSignedCertificate）行不行？ | **不行。** SAC 只认 Microsoft Trusted Root Program 里的 CA，自签名的根不在其中，装了根证书也没用。 |
-| 关掉自己机器的 SAC 算解决吗？ | 只解决你自己。**对分发零价值**，确实是掩耳盗铃。开发机另有官方认可的可逆做法，见 §4。 |
+| 关掉自己机器的 SAC 算解决吗？ | 只解决你自己这台机器，**对分发零价值**。好消息是现在**随时可关可开、不需重装**（见 §4），所以它是个合格的本地调试开关，仅此而已。 |
+| 不签名、只靠"下载量攒信誉"行不行？ | 理论上行——实测未签名但已有云端信誉的程序（WinSpy++ v1.10.0）在强制模式下也能跑。但信誉不可查询、不可加速、绑定哈希，且本项目是 exe + 运行时释放 DLL 双文件，比单文件工具脆弱得多。当彩票，不当方案。 |
 | 本项目最容易踩的坑是什么？ | **签名顺序**。exe 把 DLL 当 RCDATA 内嵌、运行时释放再 `LoadLibrary`，所以 DLL 必须**先签再嵌**。先链接后签名 = 嵌进去的还是未签名副本，SAC 在加载 DLL 那一步照样拦。 |
 
 ---
@@ -65,14 +66,29 @@ SAC 的输入只有三样：文件哈希、Authenticode 签名（含证书链与
 
 ---
 
-## 4. 开发机自己怎么跑（不牺牲安全、可逆）
+## 4. 开发机自己怎么跑
+
+先记住一个**当前事实**（2026-12 在本机复核并实测过）：**SAC 在 Windows 安全中心里随时可关、随时可开，两个方向都不需要重装系统。**
+旧资料里"关掉就再也开不回来、只能重装系统"的说法已经过时。
+
+> 官方原文（Smart App Control FAQ）：
+> "You are able to disable Smart App Control in the Windows Security App settings."
+> "Recent Windows updates allow Smart App Control to be **re-enabled without requiring a clean installation**."
+
+本机实测的旁证：关闭时 `HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy` 下
+`VerifiedAndReputablePolicyState` 由 `1` 变 `0`，`SAC_PreviousState` 记住上一次的值，
+CodeIntegrity 日志出现一次策略刷新（事件 3101 / 3102），全程没有任何"需重装"的要求。
 
 按推荐度：
 
-1. **开「开发者模式」**（设置 → 系统 → 开发者选项）。微软官方 FAQ 把「已配置开发者模式」列为 SAC 自动关闭的原因之一 —— 这是官方认可的开发场景，不是作弊，而且随时可以关回去。
-2. **在 VM / Windows Sandbox 里跑未签名产物**。宿主保留 SAC，最干净。
-3. 临时救急：WDSI 误报提交当前版本（见路线 F）。
-4. 最后才考虑关 SAC。补充一个与旧说法不同的点：微软支持页现在写明 **SAC 可以在设置里重新开启，不需要重装系统**（"Recent Windows updates allow Smart App Control to be re-enabled without requiring a clean installation"）。但仍然别把它当分发方案。
+1. **直接开关 SAC 做本机验证**：验完再开回来。可逆，最省事。
+2. **开「开发者模式」**：官方 FAQ 把"已配置开发者模式"列为 SAC 关闭的原因之一，相当于系统帮你关。
+3. **VM / Windows Sandbox**：宿主保持 SAC 开启，干净，适合验证"签名版在没装过它的机器上是否真的能过"。
+4. **WDSI 误报提交**：让某个具体版本的哈希临时进白名单（见路线 F）。
+
+⚠️ **一个必须分清的点：SAC 关闭期间"能跑"不能当作合规证明。**
+关掉之后任何未签名程序都能跑，此时的验证结论无效。要证明签名真的过关，只有两条路：
+在 SAC 开启状态下测，或在干净 VM（SAC 开启）里测。
 
 ---
 
@@ -171,7 +187,8 @@ Release 页文案模板（直接可抄）：
 
 | 现象 | 含义 / 处理 |
 |---|---|
-| 双击无反应、无提示；事件日志有 CodeIntegrity 记录 | SAC 静默拦截。事件查看器 → `应用程序和服务日志 → Microsoft → Windows → CodeIntegrity → Operational`，**3076 = 评估模式，3077 = 强制模式** |
+| 双击无反应、无提示；事件日志有 CodeIntegrity 记录 | SAC 静默拦截。事件查看器 → `应用程序和服务日志 → Microsoft → Windows → CodeIntegrity → Operational`，**3076 = 评估模式，3077 = 强制模式**，配套 `3118 = Smart App Control Block Details`（含文件路径与哈希） |
+| 日志里一条拦截都没有，未签名程序却能跑 | 先查 `HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy` 的 `VerifiedAndReputablePolicyState`：`1` = 开启，`0` = 已关闭，`2` = 仅评估。**关着的时候一切"能跑"的结论都无效** |
 | 弹「Part of this app has been blocked… can't confirm who published **X.dll**」 | 被拦的是 DLL 而不是 exe → 十有八九是 §5 的顺序错了，或该 DLL 根本没签 |
 | `Get-AuthenticodeSignature` 返回 `NotSigned` | 没签 |
 | 返回 `NotTrusted` / `UnknownError` | 签了，但证书链不受信（自签名就是这状态）→ 换公共 CA |
